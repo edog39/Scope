@@ -1,0 +1,61 @@
+version: '3.8'
+
+services:
+  # MongoDB Database
+  mongodb:
+    image: mongo:6
+    container_name: scope-mongodb
+    restart: unless-stopped
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: admin
+      MONGO_INITDB_ROOT_PASSWORD: ${MONGO_PASSWORD:-changeme}
+      MONGO_INITDB_DATABASE: scope
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongodb_data:/data/db
+    networks:
+      - scope-network
+
+  # Backend API
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: scope-backend
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      PORT: 3000
+      NODE_ENV: production
+      MONGODB_URI: mongodb://admin:${MONGO_PASSWORD:-changeme}@mongodb:27017/scope?authSource=admin
+      CANVAS_CLIENT_ID: ${CANVAS_CLIENT_ID}
+      CANVAS_CLIENT_SECRET: ${CANVAS_CLIENT_SECRET}
+      CANVAS_REDIRECT_URI: ${CANVAS_REDIRECT_URI}
+      CANVAS_BASE_URL: ${CANVAS_BASE_URL:-https://canvas.instructure.com}
+      OPENAI_API_KEY: ${OPENAI_API_KEY}
+      OPENAI_MODEL: ${OPENAI_MODEL:-gpt-4}
+      JWT_SECRET: ${JWT_SECRET}
+      JWT_EXPIRES_IN: ${JWT_EXPIRES_IN:-7d}
+      FIREBASE_PROJECT_ID: ${FIREBASE_PROJECT_ID}
+      FIREBASE_PRIVATE_KEY: ${FIREBASE_PRIVATE_KEY}
+      FIREBASE_CLIENT_EMAIL: ${FIREBASE_CLIENT_EMAIL}
+      FIREBASE_SERVER_KEY: ${FIREBASE_SERVER_KEY}
+      FRONTEND_URL: ${FRONTEND_URL:-*}
+    depends_on:
+      - mongodb
+    networks:
+      - scope-network
+    volumes:
+      - ./backend:/app
+      - /app/node_modules
+
+networks:
+  scope-network:
+    driver: bridge
+
+volumes:
+  mongodb_data:
+    driver: local
+
